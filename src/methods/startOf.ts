@@ -50,6 +50,12 @@ const units: Record<string, (s: Spacetime) => Spacetime> = {
       second: 0,
       millisecond: 0
     })
+    // when clocks go back over midnight, the day starts at the first 00:00
+    const before = s.clone()
+    before.epoch -= 1
+    if (before.date() === s.date()) {
+      return units.day(before)
+    }
     return s
   },
   week: (s: Spacetime) => {
@@ -144,15 +150,7 @@ const units: Record<string, (s: Spacetime) => Spacetime> = {
     s = s.year(decade)
     return s
   },
-  date: (s: Spacetime) => {
-    walkTo(s, {
-      hour: 0,
-      minute: 0,
-      second: 0,
-      millisecond: 0
-    })
-    return s
-  }
+  date: (s: Spacetime) => units.day(s)
 }
 
 const startOf = (a: Spacetime, unit: TimeUnit): Spacetime => {

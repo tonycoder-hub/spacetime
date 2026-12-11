@@ -69,3 +69,22 @@ test('end of day preserves ordinary days and other DST transitions', (t) => {
   }
   t.end()
 })
+
+test('start of day when midnight repeats', (t) => {
+  // Azores clocks go back from 01:00 to 00:00, so midnight happens twice
+  const clock = spacetime(null, 'UTC')
+  const original = clock.timezones
+  clock.timezones = {
+    ...original,
+    'atlantic/azores': { offset: 0, hem: 'n', dst: '03/29:00->10/25:01' }
+  }
+  t.teardown(() => { clock.timezones = original })
+  for (const time of ['00:30:00Z', '00:30:00-01:00', '12:00:00-01:00', '23:59:59-01:00']) {
+    const s = spacetime(`2026-10-25T${time}`, 'Atlantic/Azores')
+    const start = s.startOf('day')
+    t.equal(start.iso(), '2026-10-25T00:00:00.000Z', `${time} starts at the first midnight`)
+    t.equal(s.startOf('date').epoch, start.epoch, `${time} date matches day`)
+    t.equal(s.endOf('day').epoch - start.epoch + 1, 25 * 60 * 60 * 1000, `${time} has 25 hours`)
+  }
+  t.end()
+})
